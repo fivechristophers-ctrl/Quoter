@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deatons Mechanical - Quoting & Requisition System</title>
+  <!-- SheetJS for Excel Import/Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1a5f7a;
+      --primary-dark: #124053;
+      --secondary: #6c757d;
+      --bg-light: #f8f9fa;
+      --border-color: #dee2e6;
+    }
+    
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; padding: 20px; background-color: #f4f6f8; color: #333; }
+    .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 15px; margin-bottom: 20px; }
+    h1 { margin: 0; color: var(--primary); font-size: 1.8rem; }
+    
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; background: var(--bg-light); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); align-items: center; }
+    .btn-primary { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--secondary); color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .btn-outline:hover { background: var(--primary); color: white; }
+    
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .card { background: var(--bg-light); border: 1px solid var(--border-color); padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+    .card h3 { margin-top: 0; color: var(--primary); border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+    
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 0.85rem; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+    
+    .toggle-btn { background: #e0e0e0; color: #333; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.8rem; }
+    .toggle-btn.active { background: #28a745; color: white; }
+    
+    .tabs { display: flex; gap: 5px; border-bottom: 2px solid var(--primary); overflow-x: auto; margin-bottom: 15px; }
+    .part-tab { padding: 8px 16px; background: #e9ecef; border: none; border-radius: 4px 4px 0 0; cursor: pointer; font-weight: bold; }
+    .part-tab.active { background: var(--primary); color: white; }
+    
+    .part-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    .part-table th, .part-table td { border: 1px solid var(--border-color); padding: 8px; text-align: left; }
+    .part-table th { background: var(--primary); color: white; }
+    .parts-wrapper { max-height: 400px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 4px; }
+    
+    /* Modal Styles */
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: white; width: 90%; max-width: 800px; max-height: 90vh; overflow-y: auto; border-radius: 8px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; }
+    .modal-header h3 { margin: 0; color: var(--primary); }
+    
+    .totals-box { font-size: 1.1rem; font-weight: bold; text-align: right; margin-top: 15px; background: #e9ecef; padding: 15px; border-radius: 6px; }
+
+    /* Strict Print Isolation Styles */
+    @media print {
+      body * { visibility: hidden; }
+      #printable-doc, #printable-doc * { visibility: visible; }
+      #printable-doc {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block !important;
+      }
+      @page { size: portrait; margin: 15mm; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Deatons Mechanical</h1>
+      <small>Quoting & Inventory Requisition System</small>
+    </div>
+    <span id="masterLoadStatus" style="font-size: 0.85rem; color: #666;">Initializing DB...</span>
+  </header>
+
+  <!-- Top Action Bar -->
+  <div class="toolbar">
+    <button class="btn-primary" onclick="newQuote()">New Quote</button>
+    <button class="btn-primary" onclick="saveQuote()" style="background: #28a745;">Save Quote</button>
+    
+    <!-- Import / Export Quote File Actions -->
+    <button class="btn-outline" onclick="exportQuoteToFile()" style="background: #eef7fa;">&#128228; Export Quote (.json)</button>
+    <label class="btn-outline" style="cursor: pointer; background: #eef7fa; display: inline-flex; align-items: center; margin: 0;">
+      &#128229; Import Quote File
+      <input type="file" id="quoteFileInput" accept=".json" onchange="importQuoteFromFile(event)" style="display: none;">
+    </label>
+
+    <button class="btn-outline" onclick="exportQuotePDF()">Export Customer Quote PDF</button>
+    <button class="btn-outline" onclick="openTemplateModal()">Assembly Templates</button>
+    <button class="btn-secondary" onclick="openStockReqModal()">Stock Requisition</button>
+    <button class="btn-secondary" onclick="openOrderReqModal()">Purchase Order Requisition</button>
+    <button class="btn-secondary" onclick="openSettings()">Settings & Rates</button>
+  </div>
+
+  <!-- Work Order Info & Calculations -->
+  <div class="grid-2">
+    <div class="card">
+      <h3>Work Order Information</h3>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>WO / Ticket #</label>
+          <input type="text" id="ticketNumber" placeholder="WO-1001">
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="quoteDate">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Customer Name</label>
+        <input type="text" id="customerName" placeholder="Client or Business Name">
+      </div>
+      <div class="form-group">
+        <label>Job Address</label>
+        <input type="text" id="customerAddress" placeholder="Site Address">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="customerPhone">
+        </div>
+        <div class="form-group">
+          <label>Contact Person</label>
+          <input type="text" id="customerContact">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Job Setup, Vehicles & Specialty Equipment</h3>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+        <button id="truckToggle" class="toggle-btn" onclick="toggleField('truck')">Service Truck (<span id="dispTruckCharge">$100</span>): <span id="truckDisplay">No</span></button>
+        <button id="bucketToggle" class="toggle-btn" onclick="toggleField('bucket')">Bucket Truck (<span id="dispBucketCharge">$300</span>): <span id="bucketDisplay">No</span></button>
+        <button id="craneToggle" class="toggle-btn" onclick="toggleField('crane')">Crane (<span id="dispCraneCharge">$500</span>): <span id="craneDisplay">No</span></button>
+        <button id="serviceToggle" class="toggle-btn" onclick="toggleField('service')">Service Charge (<span id="dispServiceCharge">$85</span>): <span id="serviceDisplay">No</span></button>
+        <button id="augerToggle" class="toggle-btn" onclick="toggleField('auger')">Drain Auger (<span id="dispAugerCharge">$150</span>): <span id="augerDisplay">No</span></button>
+        <button id="cameraToggle" class="toggle-btn" onclick="toggleField('camera')">Drain Camera (<span id="dispCameraCharge">$250</span>): <span id="cameraDisplay">No</span></button>
+        <button id="jetterToggle" class="toggle-btn" onclick="toggleField('jetter')">Jetter (<span id="dispJetterCharge">$350</span>): <span id="jetterDisplay">No</span></button>
+        <button id="proPressToggle" class="toggle-btn" onclick="toggleField('proPress')">ProPress (<span id="dispProPressCharge">$125</span>): <span id="proPressDisplay">No</span></button>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Crew Type</label>
+          <select id="crewType" onchange="calculateTotals()">
+            <option value="Tech">1 Tech ($124.99/hr)</option>
+            <option value="Crew">1 Tech + Helper ($189.99/hr)</option>
+            <option value="2 Techs">2 Techs ($180.00/hr)</option>
+            <option value="Night Job - Tech">Night Tech ($179.99/hr)</option>
+            <option value="Night Job - Crew">Night Crew ($269.99/hr)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Labor Hours</label>
+          <input type="number" id="laborHours" value="0" min="0" step="0.5" oninput="calculateTotals()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Scope of Work Description</label>
+        <textarea id="scopeOfWork" rows="2" placeholder="Details regarding work requested or performed..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory & Parts Catalog Navigation -->
+  <div class="card">
+    <h3>Parts Selection Catalog</h3>
+    
+    <!-- Category Tabs -->
+    <div class="tabs">
+      <button class="part-tab active" onclick="showCategory('Belts', event)">Belts</button>
+      <button class="part-tab" onclick="showCategory('Electrical', event)">Electrical</button>
+      <button class="part-tab" onclick="showCategory('Filters', event)">Filters</button>
+      <button class="part-tab" onclick="showCategory('HVAC', event)">HVAC</button>
+      <button class="part-tab" onclick="showCategory('MegaPress', event)">MegaPress</button>
+      <button class="part-tab" onclick="showCategory('Refrigerant', event)">Refrigerant</button>
+      <button class="part-tab" onclick="showCategory('Plumbing', event)">Plumbing</button>
+      <button class="part-tab" onclick="showCategory('Kitchen', event)">Kitchen</button>
+      <button class="part-tab" onclick="showCategory('IceMachine', event)">Ice Machine</button>
+      <button class="part-tab" onclick="showCategory('Misc', event)">Misc</button>
+    </div>
+
+    <!-- Controls Toolbar (Search & Sort Options) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 15px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <label style="font-weight: bold; font-size: 0.85rem; color: var(--primary);">Sort By:</label>
+        <select id="partSortBy" onchange="changePartSort()" style="padding: 6px; font-size: 0.85rem; border: 1px solid #ccc; border-radius: 4px;">
+          <option value="name">Part Name (Description)</option>
+          <option value="partId">Part Number</option>
+          <option value="id">Item SKU / ID</option>
+          <option value="price">Base Price ($)</option>
+          <option value="onHand">On Hand Quantity</option>
+        </select>
+        
+        <select id="partSortOrder" onchange="changePartSort()" style="padding: 6px; font-size: 0.85rem; border: 1px solid #ccc; border-radius: 4px;">
+          <option value="asc">Ascending (A-Z, Low-High)</option>
+          <option value="desc">Descending (Z-A, High-Low)</option>
+        </select>
+      </div>
+
+      <input type="text" id="partSearch" placeholder="Search active tab..." onkeyup="filterParts()" style="width: 240px; padding: 6px;">
+    </div>
+    
+    <div id="partsContainer"></div>
+  </div>
+
+  <!-- Work Order Summary & Live Preview Pane -->
+  <div class="card">
+    <h3>Active Work Order Items (<span id="selectedPartsCount">0</span>)</h3>
+    <div id="selectedPartsContainer"></div>
+    <p id="reqAlertText" style="font-size: 0.85rem; margin-top: 8px;"></p>
+    
+    <div class="totals-box">
+      Materials Total: <span id="materialsTotal">$0.00</span> | 
+      Labor: <span id="laborTotal">$0.00</span> | 
+      Vehicle & Equipment: <span id="vehicleTotal">$0.00</span> | 
+      Tax (<span id="taxRateDisplay">7.0</span>%): <span id="taxTotal">$0.00</span>
+      <div style="font-size: 1.4rem; color: var(--primary); margin-top: 5px;">
+        Grand Total: <span id="grandTotal">$0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Work Orders & Quotes History -->
+  <div class="card">
+    <h3>Saved Work Orders & Quotes History</h3>
+    <div id="quoteList"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- Enhanced Template Manager Modal -->
+<div id="templateModal" class="modal">
+  <div class="modal-content" style="max-width: 850px;">
+    <div class="modal-header">
+      <h3>Equipment Assembly Templates</h3>
+      <button class="btn-secondary" onclick="closeModal('templateModal')">X</button>
+    </div>
+    
+    <div style="background: #eef7fa; padding: 15px; border-radius: 6px; border: 1px solid #b8dce8; margin-bottom: 15px;">
+      
+      <!-- Import / Export File Bar -->
+      <div style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; padding: 10px; border-radius: 6px; border: 1px solid #ccc; margin-bottom: 15px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label style="font-weight: bold; font-size: 0.85rem; color: var(--primary); margin: 0;">Load File:</label>
+          <input type="file" id="templateFileInput" accept=".json" onchange="loadTemplatesFromFile(event)" style="font-size: 0.8rem; width: 220px;">
+        </div>
+        <button type="button" class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; background: #17a2b8;" onclick="exportTemplatesToFile()">
+          ? Save Templates File
+        </button>
+      </div>
+
+      <!-- Category & Template Selection -->
+      <div class="grid-2" style="margin-bottom: 15px;">
+        <div class="form-group">
+          <label style="color: var(--primary);">1. Equipment Category Type:</label>
+          <div style="display: flex; gap: 4px;">
+            <select id="templateCategorySelect" onchange="onTemplateCategoryChange()" style="flex: 1;"></select>
+            <button type="button" class="btn-outline" style="padding: 4px 6px; font-size: 0.75rem;" onclick="addCustomEquipmentType()">+ New Cat</button>
+            <button type="button" class="btn-outline" style="padding: 4px 6px; font-size: 0.75rem;" onclick="renameEquipmentType()">Rename</button>
+            <button type="button" class="btn-secondary" style="padding: 4px 8px; font-size: 0.75rem; background: #dc3545; border: none;" onclick="deleteEquipmentType()">X</button>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label style="color: var(--primary);">2. Saved Template:</label>
+          <div style="display: flex; gap: 4px;">
+            <select id="templateSelect" onchange="renderTemplatePreview()" style="flex: 1;">
+              <option value="">-- Choose Assembly Template --</option>
+            </select>
+            <button type="button" class="btn-outline" style="padding: 4px 6px; font-size: 0.75rem;" onclick="addBlankTemplate()">+ New</button>
+            <button type="button" class="btn-outline" style="padding: 4px 6px; font-size: 0.75rem;" onclick="renameTemplate()">Rename</button>
+            <button type="button" class="btn-secondary" style="padding: 4px 8px; font-size: 0.75rem; background: #dc3545; border: none;" onclick="deleteTemplate()">X</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Non-Stock Part Addition Form -->
+      <div style="background: #ffffff; border: 1px dashed var(--primary); padding: 12px; border-radius: 6px; margin-bottom: 15px;">
+        <h4 style="margin: 0 0 8px 0; color: var(--primary); font-size: 0.9rem;">+ Add Non-Stock Item to Active Template</h4>
+        <div style="display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="nsPartNum" placeholder="Part Number" style="padding: 6px; font-size: 0.85rem;">
+          <input type="text" id="nsDescription" placeholder="Part Description" style="padding: 6px; font-size: 0.85rem;">
+          <input type="number" id="nsPrice" placeholder="Base Cost ($)" min="0" step="0.01" style="padding: 6px; font-size: 0.85rem;">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; align-items: center;">
+          <input type="text" id="nsLocation" placeholder="Supplier / Location" style="padding: 6px; font-size: 0.85rem;">
+          <input type="text" id="nsQuoteNum" placeholder="Vendor Quote #" style="padding: 6px; font-size: 0.85rem;">
+          <input type="number" id="nsQty" placeholder="Qty" value="1" min="1" step="1" style="padding: 6px; font-size: 0.85rem;">
+          <button type="button" class="btn-primary" style="padding: 6px 10px; font-size: 0.8rem;" onclick="addNonStockToTemplate()">+ Add Item</button>
+        </div>
+      </div>
+
+      <!-- Live Template Item Breakdown Preview -->
+      <label style="font-weight: bold; font-size: 0.85rem; display: block;">Template Parts Breakdown Preview:</label>
+      <div style="max-height: 200px; overflow-y: auto; border: 1px solid #ccc; background: white; margin-top: 4px; border-radius: 4px;">
+        <table class="part-table">
+          <thead>
+            <tr>
+              <th>SKU / Part #</th>
+              <th>Description</th>
+              <th style="width: 120px;">Location / Vendor</th>
+              <th style="width: 100px;">Quote #</th>
+              <th style="width: 70px;">Cost ($)</th>
+              <th style="width: 50px;">Qty</th>
+            </tr>
+          </thead>
+          <tbody id="templatePreviewBody">
+            <tr><td colspan="6" style="text-align:center; color:#777; padding: 15px;">Select a template above to view its items.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Apply / Save Actions -->
+      <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+        <button type="button" class="btn-primary" style="background: #28a745; border-color: #28a745; flex: 1; padding: 10px;" onclick="applySelectedTemplateToQuote()">
+          Load Template into Quote
+        </button>
+        <button type="button" class="btn-outline" style="flex: 1; padding: 10px;" onclick="saveCurrentCategoryAsTemplate()">
+          + Save Active Quote Parts as New Template
+        </button>
+      </div>
+      
+    </div>
+    <div style="text-align: right;"><button class="btn-secondary" onclick="closeModal('templateModal')">Close</button></div>
+  </div>
+</div>
+
+<div id="stockReqModal" class="modal">
+  <div class="modal-content" style="max-width: 800px;">
+    <div class="modal-header">
+      <h3>Stock Requisition Form</h3>
+      <button class="btn-secondary" onclick="closeModal('stockReqModal')">X</button>
+    </div>
+    <p style="font-size: 0.85rem; color: #555;">Items pulling from existing warehouse or truck inventory.</p>
+    <table class="part-table">
+      <thead><tr><th>SKU</th><th>Description</th><th>Part #</th><th>Req Qty</th><th>On Hand</th></tr></thead>
+      <tbody id="stockReqBody"></tbody>
+    </table>
+    <div style="margin-top: 20px; display: flex; justify-content: space-between;">
+      <button class="btn-outline" onclick="printStockReqPDF()">Print / PDF</button>
+      <button class="btn-secondary" onclick="closeModal('stockReqModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="orderReqModal" class="modal">
+  <div class="modal-content" style="max-width: 900px;">
+    <div class="modal-header">
+      <h3>Purchase Order Requisition</h3>
+      <button class="btn-secondary" onclick="closeModal('orderReqModal')">X</button>
+    </div>
+    <table class="part-table">
+      <thead><tr><th>SKU</th><th>Description</th><th>Part #</th><th>Order Qty</th></tr></thead>
+      <tbody id="orderReqBody"></tbody>
+    </table>
+    <div style="margin-top: 20px; display: flex; justify-content: space-between;">
+      <button class="btn-outline" onclick="printOrderReqPDF()">Print / PDF</button>
+      <button class="btn-secondary" onclick="closeModal('orderReqModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings & Rates Modal with Dynamic Markup Tiers -->
+<div id="settingsModal" class="modal">
+  <div class="modal-content" style="max-width: 850px;">
+    <div class="modal-header">
+      <h3>Settings & Rates Configuration</h3>
+      <button class="btn-secondary" onclick="closeModal('settingsModal')">X</button>
+    </div>
+    <div class="form-group">
+      <label>Import Excel/CSV Catalog File:</label>
+      <input type="file" id="catalogFileInput" accept=".xlsx, .xls, .csv" onchange="handleCatalogFileSelect(event)">
+    </div>
+    
+    <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
+    
+    <!-- Part Markup Tiers Engine -->
+    <div style="background: #fdfdfd; border: 1px solid #ccc; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h4 style="margin: 0; color: var(--primary);">Part Markup Tier Configuration</h4>
+        <label style="font-weight: bold; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+          <input type="checkbox" id="enableMarkupTiers" onchange="toggleMarkupTierUI()">
+          Enable Tiered Markup Rules
+        </label>
+      </div>
+      <p style="font-size: 0.8rem; color: #666; margin-top: 0;">Define cost ranges to automatically apply dynamic markups based on base unit price.</p>
+      
+      <div id="markupTiersWrapper">
+        <table class="part-table" style="margin-bottom: 10px;">
+          <thead>
+            <tr>
+              <th>Min Cost ($)</th>
+              <th>Max Cost ($)</th>
+              <th>Markup (%)</th>
+              <th style="width: 60px; text-align: center;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="markupTiersTableBody"></tbody>
+        </table>
+        <button type="button" class="btn-outline" style="padding: 4px 10px; font-size: 0.8rem;" onclick="addMarkupTierRow()">+ Add Tier</button>
+      </div>
+
+      <div class="form-group" style="margin-top: 15px; max-width: 300px;">
+        <label>Default Fallback Markup (%)</label>
+        <input type="number" id="settingMarkup" value="185">
+        <small style="color: #666; font-size: 0.75rem;">Used if tiers are disabled or a price falls outside defined tiers.</small>
+      </div>
+    </div>
+
+    <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
+    <h4>Vehicle, Service & Specialty Equipment Rates ($)</h4>
+    <div class="grid-2">
+      <div class="form-group"><label>Service Truck ($)</label><input type="number" id="settingTruck" value="100"></div>
+      <div class="form-group"><label>Bucket Truck ($)</label><input type="number" id="settingBucket" value="300"></div>
+      <div class="form-group"><label>Crane Charge ($)</label><input type="number" id="settingCrane" value="500"></div>
+      <div class="form-group"><label>Standard Service Charge ($)</label><input type="number" id="settingServiceCharge" value="85"></div>
+      <div class="form-group"><label>Drain Auger Charge ($)</label><input type="number" id="settingAuger" value="150"></div>
+      <div class="form-group"><label>Drain Camera Charge ($)</label><input type="number" id="settingCamera" value="250"></div>
+      <div class="form-group"><label>Hydro Jetter Charge ($)</label><input type="number" id="settingJetter" value="350"></div>
+      <div class="form-group"><label>ProPress Tool Charge ($)</label><input type="number" id="settingProPress" value="125"></div>
+    </div>
+    <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
+    <h4>Labor Hourly Rates ($)</h4>
+    <div class="grid-2">
+      <div class="form-group"><label>1 Tech Rate ($/hr)</label><input type="number" id="settingTechRate" value="124.99" step="0.01"></div>
+      <div class="form-group"><label>1 Tech + Helper Rate ($/hr)</label><input type="number" id="settingCrewRate" value="189.99" step="0.01"></div>
+      <div class="form-group"><label>2 Techs Per-Tech Rate ($/hr)</label><input type="number" id="setting2TechRate" value="90.00" step="0.01"></div>
+      <div class="form-group"><label>Night Job - Tech Rate ($/hr)</label><input type="number" id="settingNightTech" value="179.99" step="0.01"></div>
+      <div class="form-group"><label>Night Job - Crew Rate ($/hr)</label><input type="number" id="settingNightCrew" value="269.99" step="0.01"></div>
+    </div>
+    <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
+    <h4>Tax Rate</h4>
+    <div class="form-group" style="max-width: 300px;">
+      <label>Tax Rate (%)</label>
+      <input type="number" id="settingTax" value="7" step="0.1">
+    </div>
+
+    <div style="margin-top: 20px; text-align: right;">
+      <button class="btn-secondary" onclick="closeModal('settingsModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveSettings()">Save Rates & Settings</button>
+    </div>
+  </div>
+</div>
+
+<div id="catalogMapperModal" class="modal">
+  <div class="modal-content" style="max-width: 800px;">
+    <div class="modal-header">
+      <h3>Map Catalog Columns</h3>
+      <button class="btn-secondary" onclick="closeCatalogMapper()">X</button>
+    </div>
+    <div class="form-group">
+      <label>Header Row (<span id="headerDetectStatus">Auto-detected</span>):</label>
+      <input type="number" id="headerRowInput" value="1" min="1" onchange="onHeaderRowInputChange(this.value)">
+    </div>
+    <div class="parts-wrapper" style="max-height: 150px; margin-bottom: 15px;">
+      <table id="rawPreviewTable" class="part-table"></table>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>Item ID / SKU Column:</label><select id="mapItemId" onchange="updateLiveMappingPreview()"></select></div>
+      <div class="form-group"><label>Part Name / Description Column:</label><select id="mapPartName" onchange="updateLiveMappingPreview()"></select></div>
+      <div class="form-group"><label>Part Number Column:</label><select id="mapPartNum" onchange="updateLiveMappingPreview()"></select></div>
+      <div class="form-group"><label>Unit Cost Column:</label><select id="mapUnitCost" onchange="updateLiveMappingPreview()"></select></div>
+      <div class="form-group"><label>On Hand Qty Column:</label><select id="mapQty" onchange="updateLiveMappingPreview()"></select></div>
+    </div>
+    <h4>Mapped Data Live Preview</h4>
+    <table class="part-table">
+      <thead><tr><th>SKU</th><th>Description</th><th>Part #</th><th>Cost</th><th>Stock</th></tr></thead>
+      <tbody id="mappedPreviewBody"></tbody>
+    </table>
+    <div style="margin-top: 20px; text-align: right;">
+      <button class="btn-secondary" onclick="closeCatalogMapper()">Cancel</button>
+      <button class="btn-primary" onclick="executeCatalogImport()">Import Catalog Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clean Printable Isolated Container -->
+<div id="printable-doc" style="display: none;"></div>
+
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+

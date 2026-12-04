@@ -1,0 +1,102 @@
+{
+  "Belts": [
+    {
+      "id": "B0001",
+      "name": "A17/4L190 Belt Industrial Grade",
+      "partId": "A17/4L190",
+      "price": 0.0,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0002",
+      "name": "A20/4L220 Belt Industrial Grade",
+      "partId": "A20/4L220",
+      "price": 0.0,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0003",
+      "name": "A21/4L230 Belt Industrial Grade",
+      "partId": "A21/4L230",
+      "price": 0.0,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0004",
+      "name": "A22/4L240 Belt Industrial Grade",
+      "partId": "A22/4L240",
+      "price": 2.81,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0005",
+      "name": "A23/4L250 Belt Industrial Grade",
+      "partId": "A23/4L250",
+      "price": 2.83,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0006",
+      "name": "A24/4L260 Belt Industrial Grade",
+      "partId": "A24/4L260",
+      "price": 0.0,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0007",
+      "name": "A25/4L270 Belt Industrial Grade",
+      "partId": "A25/4L270",
+      "price": 3.37,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0008",
+      "name": "A26/4L280 Belt Industrial Grade",
+      "partId": "A26/4L280",
+      "price": 2.86,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0009",
+      "name": "A27/4L290 Belt Industrial Grade",
+      "partId": "A27/4L290",
+      "price": 0.0,
+      "onHand": 0,
+      "qty": 0
+    },
+    {
+      "id": "B0135",
+      "name": "B86/5L890",
+      "partId": "B86/5L890",
+      "price": 0.0,
+      "onHand": 0,
+      "qty": 0
+    }
+  ],
+  "Electrical": [
+    {
+      "id": "E0001",
+      "name": "WIRE 18/10 THERMOSTAT",
+      "partId": "84209MARS",
+      "price": 0.0,
+      "onHand": 0,
+      "qty": 0
+    }
+  ],
+  "Filters": [],
+  "HVAC": [],
+  "MegaPress": [],
+  "Refrigerant": [],
+  "Misc": [],
+  "Plumbing": [],
+  "Kitchen": [],
+  "IceMachine": []
+}
