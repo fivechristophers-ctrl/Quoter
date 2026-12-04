@@ -4,7 +4,12 @@ let partsData = {
 };
 
 let config = {
-  markup: 1.85, 
+  companyName: '',
+  companyAddress: '',
+  companyPhone: '',
+  companyTagline: '',
+  companyLogo: '',
+  markup: 1.85,
   enableTiers: true,
   markupTiers: [
     { min: 0, max: 10, markup: 2.50 },     // 0 - $10 -> 250%
@@ -13,9 +18,8 @@ let config = {
     { min: 200.01, max: 99999, markup: 1.40 } // $200.01+ -> 140%
   ],
   tax: 0.07,
-  truckCharge: 100, bucketCharge: 300, craneCharge: 500, serviceCharge: 85,
-  augerCharge: 150, cameraCharge: 250, jetterCharge: 350, proPressCharge: 125,
-  rates: { tech: 124.99, crew: 189.99, twoTechs: 90, nightTech: 179.99, nightCrew: 269.99 }
+  rates: { tech: 0, crew: 0, twoTechs: 0, nightTech: 0, nightCrew: 0 },
+  specialtyCharges: []
 };
 
 let activeSortBy = 'name';
@@ -54,6 +58,27 @@ function closeModal(id) {
   const el = document.getElementById(id);
   if (el) el.classList.remove('active'); 
 }
+
+// ANDROID BACK BUTTON HANDLER (Returns true if back press was handled by closing sub-menu/modal)
+window.handleAndroidBack = function() {
+  const catalogMapper = document.getElementById('catalogMapperModal');
+  if (catalogMapper && catalogMapper.classList.contains('active')) {
+    catalogMapper.classList.remove('active');
+    const settingsModal = document.getElementById('settingsModal');
+    if (settingsModal) {
+      settingsModal.classList.add('active');
+    }
+    return true;
+  }
+
+  const activeModals = document.querySelectorAll('.modal.active');
+  if (activeModals.length > 0) {
+    activeModals.forEach(modal => modal.classList.remove('active'));
+    return true;
+  }
+
+  return false;
+};
 
 function openSettings() { openModal('settingsModal'); }
 function openStockReqModal() { renderStockReqTable(); openModal('stockReqModal'); }

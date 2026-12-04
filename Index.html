@@ -76,14 +76,6 @@
 <body>
 
 <div class="container">
-  <header>
-    <div>
-      <h1>Deatons Mechanical</h1>
-      <small>Quoting & Inventory Requisition System</small>
-    </div>
-    <span id="masterLoadStatus" style="font-size: 0.85rem; color: #666;">Initializing DB...</span>
-  </header>
-
   <!-- Top Action Bar -->
   <div class="toolbar">
     <button class="btn-primary" onclick="newQuote()">New Quote</button>
@@ -101,6 +93,7 @@
     <button class="btn-secondary" onclick="openStockReqModal()">Stock Requisition</button>
     <button class="btn-secondary" onclick="openOrderReqModal()">Purchase Order Requisition</button>
     <button class="btn-secondary" onclick="openSettings()">Settings & Rates</button>
+    <span id="masterLoadStatus" style="font-size: 0.85rem; color: #666; margin-left: auto;">Initializing DB...</span>
   </div>
 
   <!-- Work Order Info & Calculations -->

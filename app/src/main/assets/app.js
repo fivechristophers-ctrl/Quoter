@@ -4,10 +4,10 @@ let partsData = {
 };
 
 let config = {
-  companyName: 'Deatons Mechanical',
-  companyAddress: '1611 S Franklin Rd, Indianapolis, IN 46239',
-  companyPhone: '(317) 357-6903',
-  companyTagline: 'Commercial HVAC, Refrigeration & Plumbing',
+  companyName: '',
+  companyAddress: '',
+  companyPhone: '',
+  companyTagline: '',
   companyLogo: '', // Base64 image
   markup: 1.85,
   enableTiers: true,
@@ -18,7 +18,7 @@ let config = {
     { min: 200.01, max: 99999, markup: 1.40 } // $200.01+ -> 140%
   ],
   tax: 0.07,
-  rates: { tech: 124.99, crew: 189.99, twoTechs: 90, nightTech: 179.99, nightCrew: 269.99 },
+  rates: { tech: 0, crew: 0, twoTechs: 0, nightTech: 0, nightCrew: 0 },
   specialtyCharges: []
 };
 
@@ -100,6 +100,27 @@ function closeModal(id) {
   const el = document.getElementById(id);
   if (el) el.classList.remove('active');
 }
+
+// ANDROID BACK BUTTON HANDLER (Returns true if back press was handled by closing sub-menu/modal)
+window.handleAndroidBack = function() {
+  const catalogMapper = document.getElementById('catalogMapperModal');
+  if (catalogMapper && catalogMapper.classList.contains('active')) {
+    catalogMapper.classList.remove('active');
+    const settingsModal = document.getElementById('settingsModal');
+    if (settingsModal) {
+      settingsModal.classList.add('active');
+    }
+    return true;
+  }
+
+  const activeModals = document.querySelectorAll('.modal.active');
+  if (activeModals.length > 0) {
+    activeModals.forEach(modal => modal.classList.remove('active'));
+    return true;
+  }
+
+  return false;
+};
 
 function openSettings() { openModal('settingsModal'); }
 function openStockReqModal() { renderStockReqTable(); openModal('stockReqModal'); }
@@ -329,20 +350,16 @@ async function loadSettings() {
   const savedConfig = await dbGetState('deatonsConfig');
   if (savedConfig) {
     config = Object.assign(config, savedConfig);
+  } else {
+    // First time opening app: prompt setup & open settings
+    setTimeout(() => {
+      openSettings();
+      appAlert("Welcome! Please configure your company details and prices, or import a company configuration file.");
+    }, 500);
   }
 
-  // Migrate legacy charges to dynamic array if empty or missing
-  if (!config.specialtyCharges || config.specialtyCharges.length === 0) {
-    config.specialtyCharges = [
-      { id: 'truck', name: 'Service Truck', price: config.truckCharge || 100 },
-      { id: 'bucket', name: 'Bucket Truck', price: config.bucketCharge || 300 },
-      { id: 'crane', name: 'Crane', price: config.craneCharge || 500 },
-      { id: 'service', name: 'Service Charge', price: config.serviceCharge || 85 },
-      { id: 'auger', name: 'Drain Auger', price: config.augerCharge || 150 },
-      { id: 'camera', name: 'Drain Camera', price: config.cameraCharge || 250 },
-      { id: 'jetter', name: 'Jetter', price: config.jetterCharge || 350 },
-      { id: 'proPress', name: 'ProPress', price: config.proPressCharge || 125 }
-    ];
+  if (!config.specialtyCharges) {
+    config.specialtyCharges = [];
   }
 
   updateSettingDisplays();
@@ -413,11 +430,11 @@ function populateSettingsInputs() {
   document.getElementById('enableMarkupTiers').checked = !!config.enableTiers;
   document.getElementById('settingTax').value = (config.tax * 100).toFixed(1);
 
-  document.getElementById('settingTechRate').value = config.rates.tech;
-  document.getElementById('settingCrewRate').value = config.rates.crew;
-  document.getElementById('setting2TechRate').value = config.rates.twoTechs;
-  document.getElementById('settingNightTech').value = config.rates.nightTech;
-  document.getElementById('settingNightCrew').value = config.rates.nightCrew;
+  document.getElementById('settingTechRate').value = config.rates.tech || '';
+  document.getElementById('settingCrewRate').value = config.rates.crew || '';
+  document.getElementById('setting2TechRate').value = config.rates.twoTechs || '';
+  document.getElementById('settingNightTech').value = config.rates.nightTech || '';
+  document.getElementById('settingNightCrew').value = config.rates.nightCrew || '';
 
   renderMarkupTierTable();
   toggleMarkupTierUI();
@@ -552,11 +569,11 @@ async function saveSettings() {
   config.enableTiers = document.getElementById('enableMarkupTiers').checked;
   config.tax = parseFloat(document.getElementById('settingTax').value) / 100 || 0.07;
 
-  config.rates.tech = parseFloat(document.getElementById('settingTechRate').value) || 124.99;
-  config.rates.crew = parseFloat(document.getElementById('settingCrewRate').value) || 189.99;
-  config.rates.twoTechs = parseFloat(document.getElementById('setting2TechRate').value) || 90;
-  config.rates.nightTech = parseFloat(document.getElementById('settingNightTech').value) || 179.99;
-  config.rates.nightCrew = parseFloat(document.getElementById('settingNightCrew').value) || 269.99;
+  config.rates.tech = parseFloat(document.getElementById('settingTechRate').value) || 0;
+  config.rates.crew = parseFloat(document.getElementById('settingCrewRate').value) || 0;
+  config.rates.twoTechs = parseFloat(document.getElementById('setting2TechRate').value) || 0;
+  config.rates.nightTech = parseFloat(document.getElementById('settingNightTech').value) || 0;
+  config.rates.nightCrew = parseFloat(document.getElementById('settingNightCrew').value) || 0;
 
   await dbSetState('deatonsConfig', config);
   updateSettingDisplays();
@@ -564,6 +581,88 @@ async function saveSettings() {
   calculateTotals();
   closeModal('settingsModal');
   appAlert('Settings have been updated.');
+}
+
+function exportCompanyConfig() {
+  const getVal = (id) => document.getElementById(id) ? document.getElementById(id).value : '';
+  if (document.getElementById('settingCompanyName')) {
+    config.companyName = getVal('settingCompanyName');
+    config.companyAddress = getVal('settingCompanyAddress');
+    config.companyPhone = getVal('settingCompanyPhone');
+    config.companyTagline = getVal('settingCompanyTagline');
+    config.markup = parseFloat(getVal('settingMarkup')) / 100 || 1.85;
+    config.enableTiers = document.getElementById('enableMarkupTiers').checked;
+    config.tax = parseFloat(getVal('settingTax')) / 100 || 0.07;
+    config.rates = {
+      tech: parseFloat(getVal('settingTechRate')) || 0,
+      crew: parseFloat(getVal('settingCrewRate')) || 0,
+      twoTechs: parseFloat(getVal('setting2TechRate')) || 0,
+      nightTech: parseFloat(getVal('settingNightTech')) || 0,
+      nightCrew: parseFloat(getVal('settingNightCrew')) || 0
+    };
+  }
+
+  const exportData = {
+    type: 'quoter_company_config',
+    version: 1,
+    timestamp: new Date().toISOString(),
+    config: {
+      companyName: config.companyName || '',
+      companyAddress: config.companyAddress || '',
+      companyPhone: config.companyPhone || '',
+      companyTagline: config.companyTagline || '',
+      companyLogo: config.companyLogo || '',
+      markup: config.markup || 1.85,
+      enableTiers: !!config.enableTiers,
+      markupTiers: config.markupTiers || [],
+      tax: config.tax || 0.07,
+      rates: config.rates || { tech: 0, crew: 0, twoTechs: 0, nightTech: 0, nightCrew: 0 },
+      specialtyCharges: config.specialtyCharges || []
+    }
+  };
+
+  const jsonStr = JSON.stringify(exportData, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeName = (config.companyName || 'Company').replace(/[^a-z0-9]/gi, '_');
+  a.href = url;
+  a.download = `Company_Config_${safeName}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  appAlert('Company configuration exported successfully!');
+}
+
+function importCompanyConfig(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      const importedConfig = data.config || data;
+
+      if (!importedConfig || typeof importedConfig !== 'object') {
+        appAlert('Invalid configuration file format.');
+        return;
+      }
+
+      config = Object.assign(config, importedConfig);
+      await dbSetState('deatonsConfig', config);
+      updateSettingDisplays();
+      populateSettingsInputs();
+      renderPartsTable();
+      calculateTotals();
+      appAlert(`Company configuration imported successfully${config.companyName ? ' for ' + config.companyName : ''}!`);
+    } catch(err) {
+      appAlert('Error importing configuration file: ' + err.message);
+    }
+    evt.target.value = '';
+  };
+  reader.readAsText(file);
 }
 
 function showCategory(cat, evt) {
@@ -1127,7 +1226,7 @@ function exportQuotePDF() {
       <div style="border: 1px solid #1a5f7a; border-radius: 6px; padding: 20px; background: #ffffff; page-break-inside: avoid;">
         <h4 style="margin: 0 0 8px 0; color: #1a5f7a; font-size: 13px; text-transform: uppercase;">Customer Approval & Authorization</h4>
         <p style="margin: 0 0 25px 0; font-size: 11px; color: #555; line-height: 1.4;">
-          By signing below, the customer approves this quote and authorizes Deatons Mechanical to perform the service described above for the grand total listed.
+          By signing below, the customer approves this quote and authorizes ${config.companyName || 'the contractor'} to perform the service described above for the grand total listed.
         </p>
 
         <div style="display: flex; justify-content: space-between; gap: 30px; margin-bottom: 25px;">
